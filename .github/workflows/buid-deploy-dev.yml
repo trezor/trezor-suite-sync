@@ -21,6 +21,7 @@ jobs:
     uses: ./.github/workflows/build-and-push-image.yml
     with:
       image_name: suite-sync-dev
+      aws-role-name: github_actions_ecr_suite_sync_dev
       environment: 'dev'
       push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       build-args: |

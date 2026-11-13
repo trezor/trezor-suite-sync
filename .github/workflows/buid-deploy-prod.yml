@@ -19,6 +19,7 @@ jobs:
     uses: ./.github/workflows/build-and-push-image.yml
     with:
       image_name: suite-sync-prod
+      aws-role-name: github_actions_ecr_suite_sync_prod
       environment: 'prod'
       push: true
       build-args: |
