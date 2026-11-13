@@ -18,6 +18,9 @@ on:
         type: string
         required: false
         default: "538326561891"
+      aws-role-name:
+        type: string
+        required: true
       environment:
         type: string
         required: true
@@ -52,7 +55,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: arn:aws:iam::${{ inputs.aws-account-id }}:role/github_actions_ecr
+          role-to-assume: arn:aws:iam::${{ inputs.aws-account-id }}:role/${{ inputs.aws-role-name }}
           role-session-name: GithubActionsCloudInfrastructure
           aws-region: eu-central-1
 
