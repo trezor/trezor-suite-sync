@@ -9,7 +9,6 @@ import {
     Challenge,
     SessionId,
 } from '../../../../storage/challengeStorage/createChallengeStorage.js';
-import { createDeleteChallenge } from '../../../../storage/challengeStorage/methods/createDeleteChallenge.js';
 import { createStoreChallenge } from '../../../../storage/challengeStorage/methods/createStoreChallenge.js';
 import { createValidateAndConsumeChallenge } from '../../../../storage/challengeStorage/methods/createValidateAndConsumeChallenge.js';
 import { Proof, PublicKey, Size } from '../../../../storage/limitStorage/limitStorage.js';
@@ -72,13 +71,8 @@ const createApp = async () => {
 
     const db = await createTestDatabase();
 
-    const deleteChallenge = createDeleteChallenge({ db });
     const getLimitsForPubkey = createGetLimitsForPubkey({ db });
-    const validateAndConsumeChallenge = createValidateAndConsumeChallenge({
-        db,
-        createTime,
-        deleteChallenge,
-    });
+    const validateAndConsumeChallenge = createValidateAndConsumeChallenge({ db, createTime });
     const storeChallenge = createStoreChallenge({ db, createTime });
     const addLimitToPubkey = createAddLimitToPubkey({ getLimitsForPubkey, db });
     const storageRegisterOperation = createStorageRegisterOperation({

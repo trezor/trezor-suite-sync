@@ -6,7 +6,6 @@ import { createChallengeCreateOperation } from './createChallengeCreateOperation
 import { getOrThrowTest } from '../../../../getOrThrowTest.js';
 import { SessionId } from '../../../../storage/challengeStorage/createChallengeStorage.js';
 import { createCleanupExpiredChallenges } from '../../../../storage/challengeStorage/methods/createCleanupExpiredChallenges.js';
-import { createDeleteChallenge } from '../../../../storage/challengeStorage/methods/createDeleteChallenge.js';
 import { createStoreChallenge } from '../../../../storage/challengeStorage/methods/createStoreChallenge.js';
 import { createValidateAndConsumeChallenge } from '../../../../storage/challengeStorage/methods/createValidateAndConsumeChallenge.js';
 import { createTestDatabase } from '../../../../storage/postgres/createTestDatabase.js';
@@ -115,13 +114,7 @@ describe(createChallengeCreateHandler.name, () => {
     it('stores challenge that can be validated', async () => {
         const { app, db, createTime } = await createApp();
 
-        const deleteChallenge = createDeleteChallenge({ db });
-
-        const validateAndConsumeChallenge = createValidateAndConsumeChallenge({
-            db,
-            createTime,
-            deleteChallenge,
-        });
+        const validateAndConsumeChallenge = createValidateAndConsumeChallenge({ db, createTime });
 
         const response = await app.inject({
             method: 'POST',
