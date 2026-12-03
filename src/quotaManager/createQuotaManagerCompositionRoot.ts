@@ -67,7 +67,6 @@ export const createQuotaManagerCompositionRoot = (): QuotaManagerCompositionRoot
 
     const storageRegisterOperation = createStorageRegisterOperation({
         validateAndConsumeChallenge,
-        getLimitsForPubkey,
         addLimitToPubkey,
     });
     const storageRegisterHandler = createStorageRegisterHandler({

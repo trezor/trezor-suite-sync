@@ -95,7 +95,7 @@ export type LimitStorageDep = { limitStorage: LimitStorage };
 
 export const createLimitStorage = ({ db }: CreateLimitStorageDeps): LimitStorage => {
     const getLimitsForPubkey = createGetLimitsForPubkey({ db });
-    const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
+    const addLimitToPubkey = createAddLimitToPubkey({ db });
     const getLimitsForOwner = createGetLimitsForOwner({ db });
     const transferSpaceFromDeviceToOwner = createTransferSpaceFromDeviceToOwner({
         db,

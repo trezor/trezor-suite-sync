@@ -18,6 +18,7 @@ const size30 = getOrThrowTest(Size.fromUnknown(30));
 const size50 = getOrThrowTest(Size.fromUnknown(50));
 const size100 = getOrThrowTest(Size.fromUnknown(100));
 const size200 = getOrThrowTest(Size.fromUnknown(200));
+const maxTotalStorageSize = getOrThrowTest(Size.fromUnknown(1000));
 
 describe(createTransferSpaceFromDeviceToOwner.name, () => {
     it('transfers space from pubkey to owner', async () => {
@@ -25,14 +26,14 @@ describe(createTransferSpaceFromDeviceToOwner.name, () => {
 
         const getLimitsForPubkey = createGetLimitsForPubkey({ db });
         const getLimitsForOwner = createGetLimitsForOwner({ db });
-        const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
+        const addLimitToPubkey = createAddLimitToPubkey({ db });
         const transferSpaceFromDeviceToOwner = createTransferSpaceFromDeviceToOwner({
             db,
             getLimitsForPubkey,
             getLimitsForOwner,
         });
 
-        await addLimitToPubkey({ publicKey: PublicKeyAAA, size: size100 });
+        await addLimitToPubkey({ publicKey: PublicKeyAAA, size: size100, maxTotalStorageSize });
 
         const result = await transferSpaceFromDeviceToOwner({
             publicKey: PublicKeyAAA,
@@ -74,14 +75,14 @@ describe(createTransferSpaceFromDeviceToOwner.name, () => {
 
         const getLimitsForPubkey = createGetLimitsForPubkey({ db });
         const getLimitsForOwner = createGetLimitsForOwner({ db });
-        const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
+        const addLimitToPubkey = createAddLimitToPubkey({ db });
         const transferSpaceFromDeviceToOwner = createTransferSpaceFromDeviceToOwner({
             db,
             getLimitsForPubkey,
             getLimitsForOwner,
         });
 
-        await addLimitToPubkey({ publicKey: PublicKeyAAA, size: size50 });
+        await addLimitToPubkey({ publicKey: PublicKeyAAA, size: size50, maxTotalStorageSize });
 
         const result = await transferSpaceFromDeviceToOwner({
             publicKey: PublicKeyAAA,
@@ -98,14 +99,14 @@ describe(createTransferSpaceFromDeviceToOwner.name, () => {
 
         const getLimitsForPubkey = createGetLimitsForPubkey({ db });
         const getLimitsForOwner = createGetLimitsForOwner({ db });
-        const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
+        const addLimitToPubkey = createAddLimitToPubkey({ db });
         const transferSpaceFromDeviceToOwner = createTransferSpaceFromDeviceToOwner({
             db,
             getLimitsForPubkey,
             getLimitsForOwner,
         });
 
-        await addLimitToPubkey({ publicKey: PublicKeyAAA, size: size200 });
+        await addLimitToPubkey({ publicKey: PublicKeyAAA, size: size200, maxTotalStorageSize });
 
         await transferSpaceFromDeviceToOwner({
             publicKey: PublicKeyAAA,
@@ -129,14 +130,14 @@ describe(createTransferSpaceFromDeviceToOwner.name, () => {
 
         const getLimitsForPubkey = createGetLimitsForPubkey({ db });
         const getLimitsForOwner = createGetLimitsForOwner({ db });
-        const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
+        const addLimitToPubkey = createAddLimitToPubkey({ db });
         const transferSpaceFromDeviceToOwner = createTransferSpaceFromDeviceToOwner({
             db,
             getLimitsForPubkey,
             getLimitsForOwner,
         });
 
-        await addLimitToPubkey({ publicKey: PublicKeyAAA, size: size200 });
+        await addLimitToPubkey({ publicKey: PublicKeyAAA, size: size200, maxTotalStorageSize });
 
         await transferSpaceFromDeviceToOwner({
             publicKey: PublicKeyAAA,

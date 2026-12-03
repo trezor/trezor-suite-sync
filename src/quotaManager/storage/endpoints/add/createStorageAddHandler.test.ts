@@ -47,8 +47,8 @@ const createApp = async () => {
 
     const deleteChallenge = createDeleteChallenge({ db });
     const getLimitsForPubkey = createGetLimitsForPubkey({ db });
-    const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
-    await addLimitToPubkey({ publicKey, size: size50 });
+    const addLimitToPubkey = createAddLimitToPubkey({ db });
+    await addLimitToPubkey({ publicKey, size: size50, maxTotalStorageSize: size50 });
 
     const validateAndConsumeChallenge = createValidateAndConsumeChallenge({
         db,

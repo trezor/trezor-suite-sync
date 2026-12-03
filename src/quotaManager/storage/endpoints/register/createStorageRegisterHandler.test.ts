@@ -14,7 +14,6 @@ import { createStoreChallenge } from '../../../../storage/challengeStorage/metho
 import { createValidateAndConsumeChallenge } from '../../../../storage/challengeStorage/methods/createValidateAndConsumeChallenge.js';
 import { Proof, PublicKey, Size } from '../../../../storage/limitStorage/limitStorage.js';
 import { createAddLimitToPubkey } from '../../../../storage/limitStorage/methods/createAddLimitToPubkey.js';
-import { createGetLimitsForPubkey } from '../../../../storage/limitStorage/methods/createGetLimitsForPubkey.js';
 import { createTestDatabase } from '../../../../storage/postgres/createTestDatabase.js';
 import { createFastifyServer } from '../../../createFastifyServer.js';
 
@@ -73,17 +72,15 @@ const createApp = async () => {
     const db = await createTestDatabase();
 
     const deleteChallenge = createDeleteChallenge({ db });
-    const getLimitsForPubkey = createGetLimitsForPubkey({ db });
     const validateAndConsumeChallenge = createValidateAndConsumeChallenge({
         db,
         createTime,
         deleteChallenge,
     });
     const storeChallenge = createStoreChallenge({ db, createTime });
-    const addLimitToPubkey = createAddLimitToPubkey({ getLimitsForPubkey, db });
+    const addLimitToPubkey = createAddLimitToPubkey({ db });
     const storageRegisterOperation = createStorageRegisterOperation({
         validateAndConsumeChallenge,
-        getLimitsForPubkey,
         addLimitToPubkey,
     });
 

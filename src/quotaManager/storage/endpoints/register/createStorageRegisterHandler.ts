@@ -39,7 +39,6 @@ export const createStorageRegisterHandler =
 
             switch (error) {
                 case 'DatabaseError':
-                case 'ConsistencyError':
                     console.error(error);
 
                     return reply.code(500).send({ error });
