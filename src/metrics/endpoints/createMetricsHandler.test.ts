@@ -16,7 +16,7 @@ import { createTestDatabase } from '../../storage/postgres/createTestDatabase.js
 import { createMetricsOperation } from '../createMetricsOperation.js';
 
 const privateOwnerId = getOrThrowTest(OwnerId.fromUnknown('StbvdTPxk80z0cNVwDJg6g'));
-const privatePublicKey = getOrThrowTest(PublicKey.fromUnknown('private-device-public-key-alpha'));
+const privatePublicKey = getOrThrowTest(PublicKey.fromUnknown(`04${'a1'.repeat(64)}`));
 
 describe(createMetricsHandler.name, () => {
     it('returns prometheus metrics without owner or device identifiers', async () => {

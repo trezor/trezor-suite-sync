@@ -9,7 +9,7 @@ import { getOrThrowTest } from '../../../getOrThrowTest.js';
 import { createTestDatabase } from '../../postgres/createTestDatabase.js';
 import { PublicKey, Size } from '../limitStorage.js';
 
-const PublicKeyAAA = getOrThrowTest(PublicKey.fromUnknown('pubkey_AAAA'));
+const PublicKeyAAA = getOrThrowTest(PublicKey.fromUnknown(`04${'aa'.repeat(64)}`));
 
 const ownerIdAlice = getOrThrowTest(OwnerId.fromUnknown('StbvdTPxk80z0cNVwDJg6g'));
 const ownerIdBob = getOrThrowTest(OwnerId.fromUnknown('StbvdTPxk80z0cNVwDJg7g'));
