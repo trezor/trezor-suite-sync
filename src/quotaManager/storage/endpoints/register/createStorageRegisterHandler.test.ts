@@ -49,7 +49,7 @@ vi.mock('@trezor/device-authenticity', () => ({
         },
     }),
 }));
-const publicKey = getOrThrowTest(PublicKey.fromUnknown('test-pubkey-123'));
+const publicKey = getOrThrowTest(PublicKey.fromUnknown(`04${'12ab'.repeat(32)}`));
 const size100 = getOrThrowTest(Size.fromUnknown(100));
 
 const registrationSuccessCases = [
@@ -145,6 +145,40 @@ describe(createStorageRegisterHandler.name, () => {
             url: '/storage/register',
             payload: {
                 publicKey: publicKey.toString(),
+            },
+        });
+
+        expect(response.statusCode).toBe(400);
+    });
+
+    // Each of these decodes to the same key bytes, so accepting them would give one device
+    // a separate quota for every spelling of its key.
+    it.each([
+        { name: 'uppercase', spelling: publicKey.toUpperCase() },
+        { name: 'trailing non-hex suffix', spelling: `${publicKey}zz` },
+        { name: 'trailing odd nibble', spelling: `${publicKey}0` },
+    ])('returns 400 for a $name spelling of the public key', async ({ spelling }) => {
+        const { app, storeChallenge } = await createApp();
+
+        const sessionId = getOrThrowTest(SessionId.fromUnknown('session-123'));
+        const challenge = getOrThrowTest(Challenge.fromUnknown('challenge-abc-123'));
+        const storeResult = await storeChallenge({ sessionId, challenge });
+        assert(storeResult.ok);
+
+        const response = await app.inject({
+            method: 'POST',
+            url: '/storage/register',
+            payload: {
+                publicKey: spelling,
+                size: size100,
+                challenge: challenge.toString(),
+                sessionId: sessionId.toString(),
+                proof: getOrThrowTest(Proof.fromUnknown('any-signature-hex')).toString(),
+                certificateChain: {
+                    deviceCert: DEVICE_CERT_OPTIGA,
+                    caCert: CA_CERT_OPTIGA,
+                },
+                deviceModel: 'T2B1',
             },
         });
 

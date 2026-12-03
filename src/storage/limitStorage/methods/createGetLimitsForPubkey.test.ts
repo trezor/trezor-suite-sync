@@ -6,8 +6,8 @@ import { getOrThrowTest } from '../../../getOrThrowTest.js';
 import { createTestDatabase } from '../../postgres/createTestDatabase.js';
 import { PublicKey, Size } from '../limitStorage.js';
 
-const PublicKeyABCDEFGH = getOrThrowTest(PublicKey.fromUnknown('pubkey_ABCDEFGH'));
-const PublicKeyNonExistent = getOrThrowTest(PublicKey.fromUnknown('PublicKeyNonExistent'));
+const PublicKeyABCDEFGH = getOrThrowTest(PublicKey.fromUnknown(`04${'abcdef01'.repeat(16)}`));
+const PublicKeyNonExistent = getOrThrowTest(PublicKey.fromUnknown(`04${'00'.repeat(64)}`));
 
 const size30 = getOrThrowTest(Size.fromUnknown(30));
 const size50 = getOrThrowTest(Size.fromUnknown(50));

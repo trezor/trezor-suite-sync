@@ -6,8 +6,8 @@ import { PUBKEY_STORAGE_LIMITS_TABLE_NAME } from './tables.js';
 import { getOrThrowTest } from '../../getOrThrowTest.js';
 import { PublicKey, Size } from '../limitStorage/limitStorage.js';
 
-const overdrawnPublicKey = getOrThrowTest(PublicKey.fromUnknown('pubkey-overdrawn'));
-const healthyPublicKey = getOrThrowTest(PublicKey.fromUnknown('pubkey-healthy'));
+const overdrawnPublicKey = getOrThrowTest(PublicKey.fromUnknown(`04${'0e'.repeat(64)}`));
+const healthyPublicKey = getOrThrowTest(PublicKey.fromUnknown(`04${'0d'.repeat(64)}`));
 
 describe('002_clamp_negative_unspent_storage', () => {
     it('clamps negative unspent storage to zero and leaves other rows untouched', async () => {

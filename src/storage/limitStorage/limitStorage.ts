@@ -19,6 +19,15 @@ import {
     createTransferSpaceFromDeviceToOwner,
 } from './methods/createTransferSpaceFromDeviceToOwner.js';
 
+export interface PublicKeyError extends TypeError<'PublicKey'> {
+    readonly value: string;
+}
+
+// Node's hex decoding ignores letter case and stops at the first non-hex character, so many
+// strings decode to the same key. Only one spelling may pass, otherwise every other spelling
+// would get its own row and its own MAX_DEVICE_SIZE_QUOTA.
+const canonicalUncompressedP256PublicKeyHex = /^04[0-9a-f]{128}$/;
+
 /**
  * Uniquely identifying a Trezor device
  *
@@ -27,8 +36,17 @@ import {
  *
  * - independent of passphrase
  * - constant over device wipe
+ * - lowercase hex of the uncompressed P-256 public key
  */
-export const PublicKey = brand('PublicKey', String);
+export const PublicKey = brand(
+    'PublicKey',
+    String,
+    value =>
+        canonicalUncompressedP256PublicKeyHex.test(value)
+            ? ok()
+            : err<PublicKeyError>({ type: 'PublicKey', value }),
+    () => 'PublicKey must be the lowercase hex of an uncompressed P-256 public key.',
+);
 export type PublicKey = typeof PublicKey.Output;
 
 /**
