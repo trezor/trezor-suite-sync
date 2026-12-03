@@ -8,13 +8,14 @@ import { createTestDatabase } from '../../postgres/createTestDatabase.js';
 import { Challenge, SessionId } from '../createChallengeStorage.js';
 
 const session123 = getOrThrowTest(SessionId.fromUnknown('session-123'));
+const session456 = getOrThrowTest(SessionId.fromUnknown('session-456'));
 const sessionNonExistent = getOrThrowTest(SessionId.fromUnknown('session-non-existent'));
 const challengeABC = getOrThrowTest(Challenge.fromUnknown('challenge-abc'));
 const challengeWrong = getOrThrowTest(Challenge.fromUnknown('challenge-wrong'));
 
 const createTestServices = async (deps: Partial<CreateTimeDep> = {}) => {
     const db = await createTestDatabase();
-    const createTime = deps.createTime ?? (() => Date.now());
+    const createTime = deps.createTime ?? (() => 1000);
     const storeChallenge = createStoreChallenge({ db, createTime });
     const validateAndConsumeChallenge = createValidateAndConsumeChallenge({ db, createTime });
 
@@ -66,6 +67,43 @@ describe(createValidateAndConsumeChallenge.name, () => {
 
         expect(wrong).toEqual({ ok: true, value: false });
         expect(correct).toEqual({ ok: true, value: true });
+    });
+
+    it('returns false for a challenge stored for another session and keeps it', async () => {
+        const { storeChallenge, validateAndConsumeChallenge } = await createTestServices();
+
+        await storeChallenge({ sessionId: session123, challenge: challengeABC });
+
+        const otherSession = await validateAndConsumeChallenge({
+            sessionId: session456,
+            challenge: challengeABC,
+        });
+        const ownSession = await validateAndConsumeChallenge({
+            sessionId: session123,
+            challenge: challengeABC,
+        });
+
+        expect(otherSession).toEqual({ ok: true, value: false });
+        expect(ownSession).toEqual({ ok: true, value: true });
+    });
+
+    it("keeps another session's challenge valid after consuming one", async () => {
+        const { storeChallenge, validateAndConsumeChallenge } = await createTestServices();
+
+        await storeChallenge({ sessionId: session123, challenge: challengeABC });
+        await storeChallenge({ sessionId: session456, challenge: challengeABC });
+
+        const first = await validateAndConsumeChallenge({
+            sessionId: session123,
+            challenge: challengeABC,
+        });
+        const second = await validateAndConsumeChallenge({
+            sessionId: session456,
+            challenge: challengeABC,
+        });
+
+        expect(first).toEqual({ ok: true, value: true });
+        expect(second).toEqual({ ok: true, value: true });
     });
 
     it('consumes challenge after validation', async () => {
