@@ -1,30 +1,34 @@
 import { type Result, err, ok } from '@evolu/common';
 
-import {
-    GetLimitsForPubkeyDep,
-    type GetLimitsForPubkeyResponse,
-} from './createGetLimitsForPubkey.js';
-import { type ConsistencyError, consistencyError } from '../../../errors.js';
+import { type GetLimitsForPubkeyResponse } from './createGetLimitsForPubkey.js';
+import { type StorageLimitExceeded, storageLimitExceededErr } from '../../../errors.js';
 import { AppDatabaseDep } from '../../postgres/createPostgreSql.js';
 import { DatabaseError, dbQuery } from '../../utils/dbQuery.js';
 import { type PublicKey, type Size } from '../limitStorage.js';
 
-export type AddLimitToPubkeyDeps = AppDatabaseDep & GetLimitsForPubkeyDep;
+export type AddLimitToPubkeyDeps = AppDatabaseDep;
 
 export type AddLimitToPubkeyParams = {
     publicKey: PublicKey;
     size: Size; // size to add to the limit
+    maxTotalStorageSize: Size; // the pubkey's total may not exceed this after the addition
 };
 
 export type AddLimitToPubkey = (
     params: AddLimitToPubkeyParams,
-) => Promise<Result<GetLimitsForPubkeyResponse, ConsistencyError | DatabaseError>>;
+) => Promise<Result<GetLimitsForPubkeyResponse, DatabaseError | StorageLimitExceeded>>;
 
 export type AddLimitToPubkeyDep = { addLimitToPubkey: AddLimitToPubkey };
 
 export const createAddLimitToPubkey =
     (deps: AddLimitToPubkeyDeps): AddLimitToPubkey =>
-    async ({ publicKey, size }: AddLimitToPubkeyParams) => {
+    async ({ publicKey, size, maxTotalStorageSize }: AddLimitToPubkeyParams) => {
+        if (size > maxTotalStorageSize) {
+            return err(storageLimitExceededErr());
+        }
+
+        // The limit is checked by the upsert itself, so concurrent registrations of the same
+        // pubkey cannot each pass a separate read and together exceed the limit.
         const resultUpsert = await dbQuery(() =>
             deps.db
                 .insertInto('pubkey_storage_limits')
@@ -34,33 +38,33 @@ export const createAddLimitToPubkey =
                     unspentStorageSize: size,
                 })
                 .onConflict(oc =>
-                    oc.column('publicKey').doUpdateSet({
-                        totalStorageSize: eb =>
-                            eb('pubkey_storage_limits.totalStorageSize', '+', size),
-                        unspentStorageSize: eb =>
-                            eb('pubkey_storage_limits.unspentStorageSize', '+', size),
-                    }),
+                    oc
+                        .column('publicKey')
+                        .doUpdateSet({
+                            totalStorageSize: eb =>
+                                eb('pubkey_storage_limits.totalStorageSize', '+', size),
+                            unspentStorageSize: eb =>
+                                eb('pubkey_storage_limits.unspentStorageSize', '+', size),
+                        })
+                        .where(eb =>
+                            eb(
+                                eb('pubkey_storage_limits.totalStorageSize', '+', size),
+                                '<=',
+                                maxTotalStorageSize,
+                            ),
+                        ),
                 )
-                .execute(),
+                .returning(['totalStorageSize', 'unspentStorageSize'])
+                .executeTakeFirst(),
         );
 
         if (!resultUpsert.ok) {
             return resultUpsert;
         }
 
-        const resultSelect = await deps.getLimitsForPubkey({ publicKey });
-
-        if (!resultSelect.ok) {
-            return resultSelect;
+        if (resultUpsert.value === undefined) {
+            return err(storageLimitExceededErr());
         }
 
-        if (resultSelect.value === null) {
-            return err(
-                consistencyError(
-                    'Reselect of allowance after insert failed. This shall not happen.',
-                ),
-            );
-        }
-
-        return ok(resultSelect.value);
+        return ok(resultUpsert.value);
     };

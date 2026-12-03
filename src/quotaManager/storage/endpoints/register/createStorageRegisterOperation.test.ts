@@ -23,7 +23,6 @@ import {
     Size,
 } from '../../../../storage/limitStorage/limitStorage.js';
 import { AddLimitToPubkey } from '../../../../storage/limitStorage/methods/createAddLimitToPubkey.js';
-import { GetLimitsForPubkey } from '../../../../storage/limitStorage/methods/createGetLimitsForPubkey.js';
 import { MAX_DEVICE_SIZE_QUOTA } from '../../../constants.js';
 import { numberToBuffer } from '../../utils/utils.js';
 
@@ -66,9 +65,7 @@ vi.mock('@trezor/device-authenticity', () => ({
 const publicKey = getOrThrowTest(PublicKey.fromUnknown(`04${'a1b2'.repeat(32)}`));
 const size50 = getOrThrowTest(Size.fromUnknown(50));
 const size100 = getOrThrowTest(Size.fromUnknown(100));
-const size101 = getOrThrowTest(Size.fromUnknown(101));
 
-const maxSize = getOrThrowTest(Size.fromUnknown(MAX_DEVICE_SIZE_QUOTA));
 const maxSizeDouble = getOrThrowTest(Size.fromUnknown(MAX_DEVICE_SIZE_QUOTA * 2));
 const rotationIndex42 = getOrThrowTest(RotationIndex.fromUnknown(42));
 
@@ -144,7 +141,6 @@ describe(createStorageRegisterOperation.name, () => {
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(true));
 
-        const getLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey = () =>
             Promise.resolve(
                 ok({
@@ -156,7 +152,6 @@ describe(createStorageRegisterOperation.name, () => {
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result = await storageRegisterOperation(createMockInput());
 
@@ -173,7 +168,6 @@ describe(createStorageRegisterOperation.name, () => {
             const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
                 Promise.resolve(ok(true));
 
-            const getLimitsForPubkey = () => Promise.resolve(ok(null));
             const addLimitToPubkey = () =>
                 Promise.resolve(
                     ok({
@@ -185,7 +179,6 @@ describe(createStorageRegisterOperation.name, () => {
             const storageRegisterOperation = createStorageRegisterOperation({
                 validateAndConsumeChallenge,
                 addLimitToPubkey,
-                getLimitsForPubkey,
             });
             const result = await storageRegisterOperation(createMockInput(inputOverrides));
 
@@ -203,7 +196,6 @@ describe(createStorageRegisterOperation.name, () => {
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(false));
 
-        const getLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey = () =>
             Promise.resolve(
                 ok({
@@ -215,7 +207,6 @@ describe(createStorageRegisterOperation.name, () => {
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result = await storageRegisterOperation(createMockInput());
 
@@ -238,7 +229,6 @@ describe(createStorageRegisterOperation.name, () => {
             return Promise.resolve(ok(false));
         };
 
-        const getLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey = () =>
             Promise.resolve(
                 ok({
@@ -252,7 +242,6 @@ describe(createStorageRegisterOperation.name, () => {
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result1 = await storageRegisterOperation(input);
         expect(result1.ok).toBe(true);
@@ -264,57 +253,44 @@ describe(createStorageRegisterOperation.name, () => {
         }
     });
 
-    it('returns StorageLimitExceeded when limit is exceeded', async () => {
+    it('adds the limit capped at MAX_DEVICE_SIZE_QUOTA', async () => {
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(true));
 
-        const getLimitsForPubkey: GetLimitsForPubkey = () => Promise.resolve(ok(null));
-        const addLimitToPubkey: AddLimitToPubkey = () =>
-            Promise.resolve(
-                ok({
-                    totalStorageSize: maxSize,
-                    unspentStorageSize: maxSize,
-                }),
-            );
-
-        const storageRegisterOperation = createStorageRegisterOperation({
-            validateAndConsumeChallenge,
-            addLimitToPubkey,
-            getLimitsForPubkey,
-        });
-        const result = await storageRegisterOperation(createMockInput({ size: maxSizeDouble }));
-
-        expect(result.ok).toBe(false);
-        if (!result.ok) {
-            expect(result.error).toBe('StorageLimitExceeded');
-        }
-    });
-
-    it('returns StorageLimitExceeded when adding to existing storage exceeds limit', async () => {
-        const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
-            Promise.resolve(ok(true));
-
-        const getLimitsForPubkey = () =>
-            Promise.resolve(
-                ok({
-                    totalStorageSize: maxSize,
-                    unspentStorageSize: size100,
-                }),
-            );
-        const addLimitToPubkey = () =>
+        const addLimitToPubkey = vi.fn<AddLimitToPubkey>(() =>
             Promise.resolve(
                 ok({
                     totalStorageSize: size100,
                     unspentStorageSize: size100,
                 }),
-            );
+            ),
+        );
 
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
-        const result = await storageRegisterOperation(createMockInput({ size: size101 }));
+        await storageRegisterOperation(createMockInput());
+
+        expect(addLimitToPubkey).toHaveBeenCalledWith({
+            publicKey,
+            size: size100,
+            maxTotalStorageSize: MAX_DEVICE_SIZE_QUOTA,
+        });
+    });
+
+    it('returns StorageLimitExceeded when limitStorage.addLimitToPubkey rejects the size', async () => {
+        const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
+            Promise.resolve(ok(true));
+
+        const addLimitToPubkey: AddLimitToPubkey = () =>
+            Promise.resolve(err({ type: 'StorageLimitExceeded' }));
+
+        const storageRegisterOperation = createStorageRegisterOperation({
+            validateAndConsumeChallenge,
+            addLimitToPubkey,
+        });
+        const result = await storageRegisterOperation(createMockInput({ size: maxSizeDouble }));
 
         expect(result.ok).toBe(false);
         if (!result.ok) {
@@ -328,7 +304,6 @@ describe(createStorageRegisterOperation.name, () => {
                 err({ type: 'DatabaseError', error: new Error('Test SQLite error') } as any),
             );
 
-        const getLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey = () =>
             Promise.resolve(
                 ok({
@@ -340,7 +315,6 @@ describe(createStorageRegisterOperation.name, () => {
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result = await storageRegisterOperation(createMockInput());
 
@@ -350,53 +324,22 @@ describe(createStorageRegisterOperation.name, () => {
         }
     });
 
-    it('returns SqliteError when limitStorage.getLimitsForPubkey fails', async () => {
+    it('returns DatabaseError when limitStorage.addLimitToPubkey fails', async () => {
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(true));
 
-        const getLimitsForPubkey = () =>
-            Promise.resolve(
-                err({ type: 'DatabaseError', error: new Error('Test SQLite error') } as any),
-            );
-        const addLimitToPubkey = () =>
-            Promise.resolve(
-                ok({
-                    totalStorageSize: size100,
-                    unspentStorageSize: size100,
-                }),
-            );
-
-        const storageRegisterOperation = createStorageRegisterOperation({
-            validateAndConsumeChallenge,
-            addLimitToPubkey,
-            getLimitsForPubkey,
-        });
-        const result = await storageRegisterOperation(createMockInput());
-
-        expect(result.ok).toBe(false);
-        if (!result.ok) {
-            expect(result.error).toBe('DatabaseError');
-        }
-    });
-
-    it('returns ConsistencyError when limitStorage.addLimitToPubkey returns ConsistencyError', async () => {
-        const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
-            Promise.resolve(ok(true));
-
-        const getLimitsForPubkey: GetLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey: AddLimitToPubkey = () =>
-            Promise.resolve(err({ type: 'ConsistencyError', message: 'Test consistency error' }));
+            Promise.resolve(err({ type: 'DatabaseError', error: new Error('Test SQLite error') }));
 
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result = await storageRegisterOperation(createMockInput());
 
         expect(result.ok).toBe(false);
         if (!result.ok) {
-            expect(result.error).toBe('ConsistencyError');
+            expect(result.error).toBe('DatabaseError');
         }
     });
 
@@ -404,7 +347,6 @@ describe(createStorageRegisterOperation.name, () => {
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(true));
 
-        const getLimitsForPubkey: GetLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey: AddLimitToPubkey = () =>
             Promise.resolve(
                 ok({
@@ -416,7 +358,6 @@ describe(createStorageRegisterOperation.name, () => {
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result = await storageRegisterOperation(createMockInput());
 
@@ -436,7 +377,6 @@ describe(createStorageRegisterOperation.name, () => {
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(true));
 
-        const getLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey = () =>
             Promise.resolve(
                 ok({
@@ -451,7 +391,6 @@ describe(createStorageRegisterOperation.name, () => {
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result = await storageRegisterOperation(
             createMockInput({
@@ -474,7 +413,6 @@ describe(createStorageRegisterOperation.name, () => {
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(true));
 
-        const getLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey = () =>
             Promise.resolve(
                 ok({
@@ -488,7 +426,6 @@ describe(createStorageRegisterOperation.name, () => {
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result = await storageRegisterOperation(
             createMockInput({
@@ -511,7 +448,6 @@ describe(createStorageRegisterOperation.name, () => {
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(true));
 
-        const getLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey = () =>
             Promise.resolve(
                 ok({
@@ -523,7 +459,6 @@ describe(createStorageRegisterOperation.name, () => {
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result = await storageRegisterOperation(
             createMockInput({
@@ -549,7 +484,6 @@ describe(createStorageRegisterOperation.name, () => {
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(true));
 
-        const getLimitsForPubkey = () => Promise.resolve(ok(null));
         const addLimitToPubkey = () =>
             Promise.resolve(
                 ok({
@@ -561,7 +495,6 @@ describe(createStorageRegisterOperation.name, () => {
         const storageRegisterOperation = createStorageRegisterOperation({
             validateAndConsumeChallenge,
             addLimitToPubkey,
-            getLimitsForPubkey,
         });
         const result = await storageRegisterOperation(createMockInput());
 
@@ -582,7 +515,6 @@ describe(createStorageRegisterOperation.name, () => {
             const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
                 Promise.resolve(ok(true));
 
-            const getLimitsForPubkey = () => Promise.resolve(ok(null));
             const addLimitToPubkey = () =>
                 Promise.resolve(
                     ok({
@@ -594,7 +526,6 @@ describe(createStorageRegisterOperation.name, () => {
             const storageRegisterOperation = createStorageRegisterOperation({
                 validateAndConsumeChallenge,
                 addLimitToPubkey,
-                getLimitsForPubkey,
             });
             const result = await storageRegisterOperation(createMockInput());
 
@@ -615,7 +546,6 @@ describe(createStorageRegisterOperation.name, () => {
             const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
                 Promise.resolve(ok(true));
 
-            const getLimitsForPubkey = () => Promise.resolve(ok(null));
             const addLimitToPubkey = () =>
                 Promise.resolve(
                     ok({
@@ -627,7 +557,6 @@ describe(createStorageRegisterOperation.name, () => {
             const storageRegisterOperation = createStorageRegisterOperation({
                 validateAndConsumeChallenge,
                 addLimitToPubkey,
-                getLimitsForPubkey,
             });
             const result = await storageRegisterOperation(createMockInput());
 
@@ -648,7 +577,6 @@ describe(createStorageRegisterOperation.name, () => {
             const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
                 Promise.resolve(ok(true));
 
-            const getLimitsForPubkey = () => Promise.resolve(ok(null));
             const addLimitToPubkey = () =>
                 Promise.resolve(
                     ok({
@@ -660,7 +588,6 @@ describe(createStorageRegisterOperation.name, () => {
             const storageRegisterOperation = createStorageRegisterOperation({
                 validateAndConsumeChallenge,
                 addLimitToPubkey,
-                getLimitsForPubkey,
             });
             const result = await storageRegisterOperation(createMockInput());
 
@@ -681,7 +608,6 @@ describe(createStorageRegisterOperation.name, () => {
             const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
                 Promise.resolve(ok(true));
 
-            const getLimitsForPubkey = () => Promise.resolve(ok(null));
             const addLimitToPubkey = () =>
                 Promise.resolve(
                     ok({
@@ -693,7 +619,6 @@ describe(createStorageRegisterOperation.name, () => {
             const storageRegisterOperation = createStorageRegisterOperation({
                 validateAndConsumeChallenge,
                 addLimitToPubkey,
-                getLimitsForPubkey,
             });
             const result = await storageRegisterOperation(createMockInput());
 

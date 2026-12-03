@@ -20,14 +20,12 @@ import {
     Size,
 } from '../../../../storage/limitStorage/limitStorage.js';
 import { AddLimitToPubkeyDep } from '../../../../storage/limitStorage/methods/createAddLimitToPubkey.js';
-import { GetLimitsForPubkeyDep } from '../../../../storage/limitStorage/methods/createGetLimitsForPubkey.js';
 import { MAX_DEVICE_SIZE_QUOTA } from '../../../constants.js';
 import { Result } from '../../../types.js';
 import { numberToBuffer } from '../../utils/utils.js';
 
 type RegisterStorageError =
     | 'DatabaseError'
-    | 'ConsistencyError'
     | 'ChallengeValidationFailed'
     | 'StorageLimitExceeded'
     | 'ProofValidationFailed'
@@ -55,9 +53,7 @@ export type RegisterOperationOutput = {
     unspentStorageSize: number;
 };
 
-export type RegisterOperationDeps = AddLimitToPubkeyDep &
-    GetLimitsForPubkeyDep &
-    ValidateAndConsumeChallengeDep;
+export type RegisterOperationDeps = AddLimitToPubkeyDep & ValidateAndConsumeChallengeDep;
 
 export type StorageRegisterOperation = (
     input: RegisterOperationInput,
@@ -133,20 +129,11 @@ export const createStorageRegisterOperation =
             return err('ProofValidationFailed');
         }
 
-        const currentLimits = await deps.getLimitsForPubkey({ publicKey });
-
-        if (!currentLimits.ok) {
-            return err('DatabaseError');
-        }
-
-        const currentTotal = currentLimits.value?.totalStorageSize ?? (0 as Size);
-        const newTotal = Number(currentTotal) + Number(size);
-
-        if (MAX_DEVICE_SIZE_QUOTA !== undefined && newTotal > MAX_DEVICE_SIZE_QUOTA) {
-            return err('StorageLimitExceeded');
-        }
-
-        const result = await deps.addLimitToPubkey({ publicKey, size });
+        const result = await deps.addLimitToPubkey({
+            publicKey,
+            size,
+            maxTotalStorageSize: MAX_DEVICE_SIZE_QUOTA,
+        });
 
         if (!result.ok) {
             return err(result.error.type);
