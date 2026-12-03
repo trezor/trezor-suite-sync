@@ -183,6 +183,14 @@ describe(createStorageRegisterHandler.name, () => {
         });
 
         expect(response.statusCode).toBe(400);
+        // The body names only the failing field, never the key that was sent.
+        expect(response.json()).toEqual({
+            error: 'Error',
+            message: JSON.stringify({
+                type: 'Object',
+                reason: { kind: 'Properties', errors: { publicKey: { type: 'PublicKey' } } },
+            }),
+        });
     });
 
     it('returns 400 when rotationIndex does not fit uint32', async () => {
