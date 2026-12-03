@@ -20,8 +20,8 @@ const ownerIdE = getOrThrowTest(OwnerId.fromUnknown('StbvdTPxk80z0cNVwDJgag'));
 const ownerIdF = getOrThrowTest(OwnerId.fromUnknown('StbvdTPxk80z0cNVwDJgbg'));
 const ownerIdG = getOrThrowTest(OwnerId.fromUnknown('StbvdTPxk80z0cNVwDJgcg'));
 
-const publicKeyA = getOrThrowTest(PublicKey.fromUnknown('private-device-public-key-alpha'));
-const publicKeyB = getOrThrowTest(PublicKey.fromUnknown('private-device-public-key-beta'));
+const publicKeyA = getOrThrowTest(PublicKey.fromUnknown(`04${'a1'.repeat(64)}`));
+const publicKeyB = getOrThrowTest(PublicKey.fromUnknown(`04${'b2'.repeat(64)}`));
 
 const size0 = getOrThrowTest(Size.fromUnknown(0));
 const size500 = getOrThrowTest(Size.fromUnknown(500));

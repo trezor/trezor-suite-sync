@@ -11,7 +11,6 @@ import {
     Challenge,
     SessionId,
 } from '../../../../storage/challengeStorage/createChallengeStorage.js';
-import { createDeleteChallenge } from '../../../../storage/challengeStorage/methods/createDeleteChallenge.js';
 import { createStoreChallenge } from '../../../../storage/challengeStorage/methods/createStoreChallenge.js';
 import { createValidateAndConsumeChallenge } from '../../../../storage/challengeStorage/methods/createValidateAndConsumeChallenge.js';
 import { Proof, PublicKey, Size } from '../../../../storage/limitStorage/limitStorage.js';
@@ -45,16 +44,11 @@ const createApp = async () => {
 
     const db = await createTestDatabase();
 
-    const deleteChallenge = createDeleteChallenge({ db });
     const getLimitsForPubkey = createGetLimitsForPubkey({ db });
-    const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
-    await addLimitToPubkey({ publicKey, size: size50 });
+    const addLimitToPubkey = createAddLimitToPubkey({ db });
+    await addLimitToPubkey({ publicKey, size: size50, maxTotalStorageSize: size50 });
 
-    const validateAndConsumeChallenge = createValidateAndConsumeChallenge({
-        db,
-        createTime,
-        deleteChallenge,
-    });
+    const validateAndConsumeChallenge = createValidateAndConsumeChallenge({ db, createTime });
     const getLimitsForOwner = createGetLimitsForOwner({ db });
     const assignSpaceToOwner = createAssignSpaceToOwner({
         db,

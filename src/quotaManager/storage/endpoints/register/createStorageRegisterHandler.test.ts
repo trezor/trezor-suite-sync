@@ -9,12 +9,10 @@ import {
     Challenge,
     SessionId,
 } from '../../../../storage/challengeStorage/createChallengeStorage.js';
-import { createDeleteChallenge } from '../../../../storage/challengeStorage/methods/createDeleteChallenge.js';
 import { createStoreChallenge } from '../../../../storage/challengeStorage/methods/createStoreChallenge.js';
 import { createValidateAndConsumeChallenge } from '../../../../storage/challengeStorage/methods/createValidateAndConsumeChallenge.js';
 import { Proof, PublicKey, Size } from '../../../../storage/limitStorage/limitStorage.js';
 import { createAddLimitToPubkey } from '../../../../storage/limitStorage/methods/createAddLimitToPubkey.js';
-import { createGetLimitsForPubkey } from '../../../../storage/limitStorage/methods/createGetLimitsForPubkey.js';
 import { createTestDatabase } from '../../../../storage/postgres/createTestDatabase.js';
 import { createFastifyServer } from '../../../createFastifyServer.js';
 
@@ -49,7 +47,7 @@ vi.mock('@trezor/device-authenticity', () => ({
         },
     }),
 }));
-const publicKey = getOrThrowTest(PublicKey.fromUnknown('test-pubkey-123'));
+const publicKey = getOrThrowTest(PublicKey.fromUnknown(`04${'12ab'.repeat(32)}`));
 const size100 = getOrThrowTest(Size.fromUnknown(100));
 
 const registrationSuccessCases = [
@@ -72,18 +70,11 @@ const createApp = async () => {
 
     const db = await createTestDatabase();
 
-    const deleteChallenge = createDeleteChallenge({ db });
-    const getLimitsForPubkey = createGetLimitsForPubkey({ db });
-    const validateAndConsumeChallenge = createValidateAndConsumeChallenge({
-        db,
-        createTime,
-        deleteChallenge,
-    });
+    const validateAndConsumeChallenge = createValidateAndConsumeChallenge({ db, createTime });
     const storeChallenge = createStoreChallenge({ db, createTime });
-    const addLimitToPubkey = createAddLimitToPubkey({ getLimitsForPubkey, db });
+    const addLimitToPubkey = createAddLimitToPubkey({ db });
     const storageRegisterOperation = createStorageRegisterOperation({
         validateAndConsumeChallenge,
-        getLimitsForPubkey,
         addLimitToPubkey,
     });
 
@@ -145,6 +136,40 @@ describe(createStorageRegisterHandler.name, () => {
             url: '/storage/register',
             payload: {
                 publicKey: publicKey.toString(),
+            },
+        });
+
+        expect(response.statusCode).toBe(400);
+    });
+
+    // Each of these decodes to the same key bytes, so accepting them would give one device
+    // a separate quota for every spelling of its key.
+    it.each([
+        { name: 'uppercase', spelling: publicKey.toUpperCase() },
+        { name: 'trailing non-hex suffix', spelling: `${publicKey}zz` },
+        { name: 'trailing odd nibble', spelling: `${publicKey}0` },
+    ])('returns 400 for a $name spelling of the public key', async ({ spelling }) => {
+        const { app, storeChallenge } = await createApp();
+
+        const sessionId = getOrThrowTest(SessionId.fromUnknown('session-123'));
+        const challenge = getOrThrowTest(Challenge.fromUnknown('challenge-abc-123'));
+        const storeResult = await storeChallenge({ sessionId, challenge });
+        assert(storeResult.ok);
+
+        const response = await app.inject({
+            method: 'POST',
+            url: '/storage/register',
+            payload: {
+                publicKey: spelling,
+                size: size100,
+                challenge: challenge.toString(),
+                sessionId: sessionId.toString(),
+                proof: getOrThrowTest(Proof.fromUnknown('any-signature-hex')).toString(),
+                certificateChain: {
+                    deviceCert: DEVICE_CERT_OPTIGA,
+                    caCert: CA_CERT_OPTIGA,
+                },
+                deviceModel: 'T2B1',
             },
         });
 

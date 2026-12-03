@@ -9,7 +9,7 @@ import { createAssignSpaceToOwner } from './createAssignSpaceToOwner.js';
 import { GetLimitsForOwner, createGetLimitsForOwner } from './createGetLimitsForOwner.js';
 import { GetLimitsForPubkey, createGetLimitsForPubkey } from './createGetLimitsForPubkey.js';
 
-const publicKey = getOrThrowTest(PublicKey.fromUnknown('pubkey-123'));
+const publicKey = getOrThrowTest(PublicKey.fromUnknown(`04${'0123'.repeat(32)}`));
 const ownerId = getOrThrowTest(OwnerId.fromUnknown('StbvdTPxk80z0cNVwDJg6g'));
 const burnOwnerId = '0' as OwnerId;
 
@@ -22,9 +22,8 @@ const size1000 = getOrThrowTest(Size.fromUnknown(1000));
 const prepareDatabase = async () => {
     const db = await createTestDatabase();
 
-    const getLimitsForPubkey = createGetLimitsForPubkey({ db });
-    const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
-    await addLimitToPubkey({ publicKey, size: size50 });
+    const addLimitToPubkey = createAddLimitToPubkey({ db });
+    await addLimitToPubkey({ publicKey, size: size50, maxTotalStorageSize: size50 });
 
     return db;
 };
@@ -98,7 +97,7 @@ describe(createAssignSpaceToOwner.name, () => {
     it('fails when publicKey does not exist', async () => {
         const db = await prepareDatabase();
 
-        const otherPublicKey = getOrThrowTest(PublicKey.fromUnknown('unknown'));
+        const otherPublicKey = getOrThrowTest(PublicKey.fromUnknown(`04${'ff'.repeat(64)}`));
 
         const getLimitsForPubkey = createGetLimitsForPubkey({ db });
         const getLimitsForOwner = createGetLimitsForOwner({ db });

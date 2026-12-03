@@ -5,7 +5,6 @@ import {
     CleanupExpiredChallengesDep,
     createCleanupExpiredChallenges,
 } from './methods/createCleanupExpiredChallenges.js';
-import { createDeleteChallenge } from './methods/createDeleteChallenge.js';
 import { StoreChallengeDep, createStoreChallenge } from './methods/createStoreChallenge.js';
 import {
     ValidateAndConsumeChallengeDep,
@@ -54,12 +53,10 @@ export type ChallengeStorageDep = { challengeStorage: CreateChallengeStorage };
 export const createChallengeStorage = (
     deps: CreateChallengeStorageDeps,
 ): CreateChallengeStorage => {
-    const deleteChallenge = createDeleteChallenge({ db: deps.db });
     const storeChallenge = createStoreChallenge({ db: deps.db, createTime: deps.createTime });
     const validateAndConsumeChallenge = createValidateAndConsumeChallenge({
         db: deps.db,
         createTime: deps.createTime,
-        deleteChallenge,
     });
     const cleanupExpiredChallenges = createCleanupExpiredChallenges({
         db: deps.db,
