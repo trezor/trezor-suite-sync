@@ -1,14 +1,11 @@
 import { type Result, ok } from '@evolu/common';
 
-import { DeleteChallengeDep } from './createDeleteChallenge.js';
+import { CreateTimeDep } from '../../../CreateTime.js';
 import { AppDatabaseDep } from '../../postgres/createPostgreSql.js';
 import { DatabaseError, dbQuery } from '../../utils/dbQuery.js';
 import { Challenge, SessionId } from '../createChallengeStorage.js';
 
-export type ValidateAndConsumeChallengeDeps = AppDatabaseDep &
-    DeleteChallengeDep & {
-        createTime: () => number;
-    };
+export type ValidateAndConsumeChallengeDeps = AppDatabaseDep & CreateTimeDep;
 
 export type ValidateAndConsumeChallengeParams = {
     sessionId: SessionId;
@@ -32,34 +29,21 @@ export const createValidateAndConsumeChallenge =
         const now = deps.createTime();
         const expirationThreshold = now - DEFAULT_EXPIRATION_SECONDS * 1000;
 
-        const selectResult = await dbQuery(() =>
+        // Checking and deleting in one statement lets only one of concurrent requests carrying
+        // the same challenge delete the row, so a signed request cannot be replayed in parallel.
+        const deleteResult = await dbQuery(() =>
             deps.db
-                .selectFrom(CHALLENGES_TABLE_NAME)
+                .deleteFrom(CHALLENGES_TABLE_NAME)
                 .where('sessionId', '=', sessionId)
+                .where('challenge', '=', challenge)
                 .where('createdAt', '>', expirationThreshold)
-                .select(['challenge'])
+                .returning('sessionId')
                 .execute(),
         );
-
-        if (!selectResult.ok) {
-            return selectResult;
-        }
-
-        if (selectResult.value.length === 0) {
-            return ok(false);
-        }
-
-        const [row] = selectResult.value;
-
-        if (!row || row.challenge !== challenge) {
-            return ok(false);
-        }
-
-        const deleteResult = await deps.deleteChallenge({ sessionId });
 
         if (!deleteResult.ok) {
             return deleteResult;
         }
 
-        return ok(true);
+        return ok(deleteResult.value.length === 1);
     };
