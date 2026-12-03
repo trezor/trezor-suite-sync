@@ -66,7 +66,6 @@ const publicKey = getOrThrowTest(PublicKey.fromUnknown(`04${'a1b2'.repeat(32)}`)
 const size50 = getOrThrowTest(Size.fromUnknown(50));
 const size100 = getOrThrowTest(Size.fromUnknown(100));
 
-const maxSizeDouble = getOrThrowTest(Size.fromUnknown(MAX_DEVICE_SIZE_QUOTA * 2));
 const rotationIndex42 = getOrThrowTest(RotationIndex.fromUnknown(42));
 
 const createMockInput = (overrides?: Partial<RegisterOperationInput>): RegisterOperationInput => ({
@@ -290,7 +289,7 @@ describe(createStorageRegisterOperation.name, () => {
             validateAndConsumeChallenge,
             addLimitToPubkey,
         });
-        const result = await storageRegisterOperation(createMockInput({ size: maxSizeDouble }));
+        const result = await storageRegisterOperation(createMockInput());
 
         expect(result.ok).toBe(false);
         if (!result.ok) {

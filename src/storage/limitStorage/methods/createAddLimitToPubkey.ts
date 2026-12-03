@@ -22,12 +22,14 @@ export type AddLimitToPubkeyDep = { addLimitToPubkey: AddLimitToPubkey };
 
 export const createAddLimitToPubkey =
     (deps: AddLimitToPubkeyDeps): AddLimitToPubkey =>
-    async ({ publicKey, size, maxTotalStorageSize }: AddLimitToPubkeyParams) => {
+    async ({ publicKey, size, maxTotalStorageSize }) => {
+        // The upsert's WHERE guards only the update of an existing row, so the insert of a new
+        // pubkey is guarded here.
         if (size > maxTotalStorageSize) {
             return err(storageLimitExceededErr());
         }
 
-        // The limit is checked by the upsert itself, so concurrent registrations of the same
+        // The update is guarded by the upsert itself, so concurrent registrations of the same
         // pubkey cannot each pass a separate read and together exceed the limit.
         const resultUpsert = await dbQuery(() =>
             deps.db
