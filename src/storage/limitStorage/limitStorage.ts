@@ -19,9 +19,8 @@ import {
     createTransferSpaceFromDeviceToOwner,
 } from './methods/createTransferSpaceFromDeviceToOwner.js';
 
-export interface PublicKeyError extends TypeError<'PublicKey'> {
-    readonly value: string;
-}
+// Carries no value: the error is sent back in the response, and the key identifies a device.
+export type PublicKeyError = TypeError<'PublicKey'>;
 
 // Node's hex decoding ignores letter case and stops at the first non-hex character, so many
 // strings decode to the same key. Only one spelling may pass, otherwise every other spelling
@@ -44,7 +43,7 @@ export const PublicKey = brand(
     value =>
         canonicalUncompressedP256PublicKeyHex.test(value)
             ? ok()
-            : err<PublicKeyError>({ type: 'PublicKey', value }),
+            : err<PublicKeyError>({ type: 'PublicKey' }),
     () => 'PublicKey must be the lowercase hex of an uncompressed P-256 public key.',
 );
 export type PublicKey = typeof PublicKey.Output;
