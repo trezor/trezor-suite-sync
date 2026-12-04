@@ -8,6 +8,7 @@ import { createChallengeStorage } from '../storage/challengeStorage/createChalle
 import { createLimitStorage } from '../storage/limitStorage/limitStorage.js';
 import {
     MigrateToLatestDep,
+    createFileMigrationProvider,
     createMigrateToLatest,
 } from '../storage/postgres/createMigrateToLatest.js';
 import { createPostgreSql } from '../storage/postgres/createPostgreSql.js';
@@ -37,7 +38,10 @@ export const createQuotaManagerCompositionRoot = (): QuotaManagerCompositionRoot
 
     const db = createPostgreSql();
 
-    const migrateToLatest = createMigrateToLatest({ db });
+    const migrateToLatest = createMigrateToLatest({
+        db,
+        migrationProvider: createFileMigrationProvider(),
+    });
 
     const {
         getLimitsForOwner,
