@@ -1,6 +1,5 @@
 import { OwnerId, err, ok } from '@evolu/common';
 import { verifySignatureP256 } from '@trezor/device-authenticity';
-import { MessagesSchema as PROTO } from '@trezor/protobuf';
 
 import {
     Challenge,
@@ -51,7 +50,6 @@ export type StorageAddInput = {
     challenge: Challenge;
     sessionId: SessionId;
     proof: Proof;
-    deviceModel: keyof typeof PROTO.DeviceModelInternal;
 };
 
 export type StorageAddInputParsed = Omit<StorageAddInput, 'ownerId'> & {
