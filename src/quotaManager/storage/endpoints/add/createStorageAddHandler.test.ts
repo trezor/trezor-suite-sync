@@ -162,6 +162,45 @@ describe(createStorageAddHandler.name, () => {
         expect(response.statusCode).toBe(400);
     });
 
+    // The proof encodes the size as uint32, so a larger size used to throw while building the
+    // signed data and answer 500.
+    it.each([2 ** 31, 2 ** 32])(
+        'returns 400 for size %i before consuming the challenge',
+        async size => {
+            const { app, storeChallenge } = await createApp();
+
+            const sessionId = getOrThrowTest(SessionId.fromUnknown('session-size'));
+            const challenge = getOrThrowTest(
+                Challenge.fromUnknown(
+                    '59d0be0f3cb191c80d108359c64d22984a77ad8b99433814be31db0b6e9e7953',
+                ),
+            );
+            const storeResult = await storeChallenge({ sessionId, challenge });
+            assert(storeResult.ok);
+
+            const payload = {
+                publicKey: publicKey.toString(),
+                ownerId: ownerId.toString(),
+                challenge: challenge.toString(),
+                sessionId: sessionId.toString(),
+                proof: getOrThrowTest(Proof.fromUnknown('deadbeef')).toString(),
+            };
+            const tooLarge = await app.inject({
+                method: 'POST',
+                url: '/storage/add',
+                payload: { ...payload, size },
+            });
+            const valid = await app.inject({
+                method: 'POST',
+                url: '/storage/add',
+                payload: { ...payload, size: size20 },
+            });
+
+            expect(tooLarge.statusCode).toBe(400);
+            expect(valid.statusCode).toBe(200);
+        },
+    );
+
     it('returns 400 when challenge validation fails', async () => {
         const { app } = await createApp();
 
