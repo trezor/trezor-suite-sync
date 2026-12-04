@@ -87,7 +87,7 @@ const createApp = async () => {
         addLimitToPubkey,
     });
 
-    const app = createFastifyServer({ updateHealth: () => {} });
+    const app = createFastifyServer();
     const storageRegisterHandler = createStorageRegisterHandler({
         storageRegisterOperation,
     });

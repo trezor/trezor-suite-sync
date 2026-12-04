@@ -12,7 +12,10 @@ const run = async () => {
     const closeHealthServer = () => health[Symbol.asyncDispose]();
     process.on('SIGINT', closeHealthServer);
     process.on('SIGTERM', closeHealthServer);
-    quotaManagerServer({ port: config.quotaManager.port });
+    await quotaManagerServer({ port: config.quotaManager.port });
 };
 
-run();
+run().catch(error => {
+    console.error('Failed to start Quota Manager:', error);
+    process.exit(1);
+});
