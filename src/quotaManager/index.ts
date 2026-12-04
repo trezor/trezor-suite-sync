@@ -15,4 +15,7 @@ const run = async () => {
     quotaManagerServer({ port: config.quotaManager.port });
 };
 
-run();
+run().catch(error => {
+    console.error('Failed to start Quota Manager:', error);
+    process.exit(1);
+});

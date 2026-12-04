@@ -4,7 +4,7 @@
 import Database from 'better-sqlite3';
 import { SqliteDialect } from 'kysely';
 
-import { createMigrateToLatest } from './createMigrateToLatest.js';
+import { createFileMigrationProvider, createMigrateToLatest } from './createMigrateToLatest.js';
 import { prepareDatabase } from './prepareDatabase.js';
 
 export const createTestDatabase = async () => {
@@ -16,7 +16,10 @@ export const createTestDatabase = async () => {
 
     const db = prepareDatabase({ dialect });
 
-    const migrateToLatest = createMigrateToLatest({ db });
+    const migrateToLatest = createMigrateToLatest({
+        db,
+        migrationProvider: createFileMigrationProvider(),
+    });
     await migrateToLatest();
 
     return db;
