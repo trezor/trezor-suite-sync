@@ -14,10 +14,6 @@ import {
     GetLimitsForPubkeyDep,
     createGetLimitsForPubkey,
 } from './methods/createGetLimitsForPubkey.js';
-import {
-    TransferSpaceFromDeviceToOwnerDep,
-    createTransferSpaceFromDeviceToOwner,
-} from './methods/createTransferSpaceFromDeviceToOwner.js';
 
 // Carries no value: the error is sent back in the response, and the key identifies a device.
 export type PublicKeyError = TypeError<'PublicKey'>;
@@ -88,7 +84,6 @@ type CreateLimitStorageDeps = AppDatabaseDep;
 export type LimitStorage = AddLimitToPubkeyDep &
     GetLimitsForPubkeyDep &
     GetLimitsForOwnerDep &
-    TransferSpaceFromDeviceToOwnerDep &
     AssignSpaceToOwnerDep;
 
 export type LimitStorageDep = { limitStorage: LimitStorage };
@@ -97,11 +92,6 @@ export const createLimitStorage = ({ db }: CreateLimitStorageDeps): LimitStorage
     const getLimitsForPubkey = createGetLimitsForPubkey({ db });
     const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
     const getLimitsForOwner = createGetLimitsForOwner({ db });
-    const transferSpaceFromDeviceToOwner = createTransferSpaceFromDeviceToOwner({
-        db,
-        getLimitsForPubkey,
-        getLimitsForOwner,
-    });
     const assignSpaceToOwner = createAssignSpaceToOwner({
         db,
         getLimitsForPubkey,
@@ -112,7 +102,6 @@ export const createLimitStorage = ({ db }: CreateLimitStorageDeps): LimitStorage
         addLimitToPubkey,
         getLimitsForPubkey,
         getLimitsForOwner,
-        transferSpaceFromDeviceToOwner,
         assignSpaceToOwner,
     };
 };
