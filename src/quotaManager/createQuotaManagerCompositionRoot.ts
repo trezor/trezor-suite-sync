@@ -33,7 +33,7 @@ export const createQuotaManagerCompositionRoot = (): QuotaManagerCompositionRoot
     const generateRandomBytes: GenerateRandomBytes = (size: number) =>
         randomBytes(size).toString('hex');
 
-    const healthServer = createHealthServer();
+    const healthServer = createHealthServer({ monitoredServices: ['quotaManager'] });
 
     const db = createPostgreSql();
 
@@ -50,7 +50,7 @@ export const createQuotaManagerCompositionRoot = (): QuotaManagerCompositionRoot
     const { validateAndConsumeChallenge, storeChallenge, cleanupExpiredChallenges } =
         createChallengeStorage({ db, createTime });
 
-    const fastifyServer = createFastifyServer({ updateHealth: healthServer.updateHealth });
+    const fastifyServer = createFastifyServer();
 
     const storageAddOperation = createStorageAddOperation({
         validateAndConsumeChallenge,

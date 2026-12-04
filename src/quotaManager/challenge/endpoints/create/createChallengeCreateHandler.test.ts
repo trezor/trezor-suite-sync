@@ -41,7 +41,7 @@ const createApp = async (deps: Partial<CreateAppDeps> = {}) => {
     });
     const challengeCreateHandler = createChallengeCreateHandler({ challengeCreateOperation });
 
-    const app = createFastifyServer({ updateHealth: () => {} });
+    const app = createFastifyServer();
     app.setValidatorCompiler(evoluValidatorCompiler);
 
     app.post('/challenge', challengeCreateRequestSchema, challengeCreateHandler);
