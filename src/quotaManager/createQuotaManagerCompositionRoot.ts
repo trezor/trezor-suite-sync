@@ -19,7 +19,6 @@ import { createStorageAddOperation } from './storage/endpoints/add/createStorage
 import { storageAddRequestSchema } from './storage/endpoints/add/storageAddSchema.js';
 import { createStorageAskHandler } from './storage/endpoints/ask/createStorageAskHandler.js';
 import { storageAskRequestSchema } from './storage/endpoints/ask/storageAskSchema.js';
-import { createStorageDeleteHandler } from './storage/endpoints/delete/createStorageDeleteHandler.js';
 import { createStorageRegisterHandler } from './storage/endpoints/register/createStorageRegisterHandler.js';
 import { createStorageRegisterOperation } from './storage/endpoints/register/createStorageRegisterOperation.js';
 import { storageRegisterRequestSchema } from './storage/endpoints/register/storageRegisterSchema.js';
@@ -39,13 +38,8 @@ export const createQuotaManagerCompositionRoot = (): QuotaManagerCompositionRoot
 
     const migrateToLatest = createMigrateToLatest({ db });
 
-    const {
-        getLimitsForOwner,
-        getLimitsForPubkey,
-        addLimitToPubkey,
-        transferSpaceFromDeviceToOwner,
-        assignSpaceToOwner,
-    } = createLimitStorage({ db });
+    const { getLimitsForOwner, getLimitsForPubkey, addLimitToPubkey, assignSpaceToOwner } =
+        createLimitStorage({ db });
 
     const { validateAndConsumeChallenge, storeChallenge, cleanupExpiredChallenges } =
         createChallengeStorage({ db, createTime });
@@ -74,11 +68,6 @@ export const createQuotaManagerCompositionRoot = (): QuotaManagerCompositionRoot
         storageRegisterOperation,
     });
     fastifyServer.post('/storage/register', storageRegisterRequestSchema, storageRegisterHandler);
-
-    const storageDeleteHandler = createStorageDeleteHandler({
-        transferSpaceFromDeviceToOwner,
-    });
-    fastifyServer.post('/storage/delete', storageRegisterRequestSchema, storageDeleteHandler);
 
     const syncPostHandler = createSyncPostHandler();
     fastifyServer.post('/sync', syncPostRequestSchema, syncPostHandler);
