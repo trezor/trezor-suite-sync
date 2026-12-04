@@ -162,6 +162,34 @@ describe(createStorageAddHandler.name, () => {
         expect(response.statusCode).toBe(400);
     });
 
+    it('returns 400 for size 0, which would create an owner without quota', async () => {
+        const { app, storeChallenge } = await createApp();
+
+        const sessionId = getOrThrowTest(SessionId.fromUnknown('session-zero'));
+        const challenge = getOrThrowTest(
+            Challenge.fromUnknown(
+                '69d0be0f3cb191c80d108359c64d22984a77ad8b99433814be31db0b6e9e7964',
+            ),
+        );
+        const storeResult = await storeChallenge({ sessionId, challenge });
+        assert(storeResult.ok);
+
+        const response = await app.inject({
+            method: 'POST',
+            url: '/storage/add',
+            payload: {
+                publicKey: publicKey.toString(),
+                ownerId: ownerId.toString(),
+                size: 0,
+                challenge: challenge.toString(),
+                sessionId: sessionId.toString(),
+                proof: getOrThrowTest(Proof.fromUnknown('deadbeef')).toString(),
+            },
+        });
+
+        expect(response.statusCode).toBe(400);
+    });
+
     it('returns 400 when challenge validation fails', async () => {
         const { app } = await createApp();
 

@@ -25,10 +25,10 @@ export const createStorageAddHandler =
             return reply.code(400).send({ error: ownerIdResult.error });
         }
 
-        const input = {
+        const input: StorageAddInputParsed = {
             ...rest,
             ownerId: ownerIdResult.value,
-        } as StorageAddInputParsed;
+        };
 
         const result = await deps.storageAddOperation(input);
 
