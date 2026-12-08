@@ -73,9 +73,10 @@ export const createTransferSpaceFromDeviceToOwner =
                     .insertInto(OWNER_STORAGE_LIMITS_TABLE_NAME)
                     .values({ ownerId, storageLimit: size })
                     .onConflict(oc =>
-                        oc
-                            .column('ownerId')
-                            .doUpdateSet({ storageLimit: r => r('storageLimit', '+', size) }),
+                        oc.column('ownerId').doUpdateSet({
+                            // Postgres rejects the bare column as ambiguous with `excluded`.
+                            storageLimit: eb => eb('owner_storage_limits.storageLimit', '+', size),
+                        }),
                     )
                     .executeTakeFirst();
 
