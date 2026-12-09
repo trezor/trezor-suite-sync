@@ -35,7 +35,7 @@ jobs:
       - build-suite-sync-image
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -44,7 +44,7 @@ jobs:
           git checkout gitops/dev || git checkout -b gitops/dev
 
       - name: Update to current dev images
-        uses: mikefarah/yq@v4.52.4
+        uses: mikefarah/yq@f2944b823f84906a127dbd29e4c2a3e60c4e550e # v4.54.3
         with:
           cmd: |
             yq -i '
@@ -52,7 +52,7 @@ jobs:
             ' .k8s/development/kustomization.yaml
 
       - name: Create commit with updated images
-        uses: EndBug/add-and-commit@v9
+        uses: EndBug/add-and-commit@cc9c08ba6c8df3b93a8f2db63e89b98368ae2ae8 # v11.1.1
         with:
           add: ".k8s/**/*.y*ml"
           message: "[Deployment][skip ci] update to current dev image tag"
