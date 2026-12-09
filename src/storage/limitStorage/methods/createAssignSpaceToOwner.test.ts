@@ -22,9 +22,8 @@ const size1000 = getOrThrowTest(Size.fromUnknown(1000));
 const prepareDatabase = async () => {
     const db = await createTestDatabase();
 
-    const getLimitsForPubkey = createGetLimitsForPubkey({ db });
-    const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
-    await addLimitToPubkey({ publicKey, size: size50 });
+    const addLimitToPubkey = createAddLimitToPubkey({ db });
+    await addLimitToPubkey({ publicKey, size: size50, maxTotalStorageSize: size50 });
 
     return db;
 };

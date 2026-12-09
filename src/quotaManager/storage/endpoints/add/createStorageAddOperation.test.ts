@@ -286,14 +286,14 @@ describe(createStorageAddOperation.name, () => {
 
         const getLimitsForPubkey = createGetLimitsForPubkey({ db });
         const getLimitsForOwner = createGetLimitsForOwner({ db });
-        const addLimitToPubkey = createAddLimitToPubkey({ db, getLimitsForPubkey });
+        const addLimitToPubkey = createAddLimitToPubkey({ db });
         const assignSpaceToOwner = createAssignSpaceToOwner({
             db,
             getLimitsForPubkey,
             getLimitsForOwner,
         });
 
-        await addLimitToPubkey({ publicKey, size: size50 });
+        await addLimitToPubkey({ publicKey, size: size50, maxTotalStorageSize: size50 });
 
         const validateAndConsumeChallenge: ValidateAndConsumeChallenge = () =>
             Promise.resolve(ok(true));
