@@ -7,4 +7,4 @@ resources:
   - ingress.yaml
 images:
   - name: 538326561891.dkr.ecr.eu-central-1.amazonaws.com/suite-sync-dev
-    newTag: sha-7b5a371cf147467e4b5c115f0920ce5b4c083f1e
+    newTag: sha-311728ef2c444b6760e09074032ccd0a2b4c16c6
