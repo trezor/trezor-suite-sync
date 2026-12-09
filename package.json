@@ -35,7 +35,7 @@
         "@types/node": "^26.5.1",
         "@types/pg": "^8.23.1",
         "@typescript/native": "npm:typescript@^7.0.2",
-        "better-sqlite3": "^12.11.1",
+        "better-sqlite3": "^13.2.0",
         "eslint": "^10.11.0",
         "eslint-plugin-import": "^2.32.0",
         "globals": "^17.12.0",
