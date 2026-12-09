@@ -18,6 +18,14 @@ export const noSpaceAllowanceErr = (message: string): NoSpaceAllowance => ({
     message,
 });
 
+export type StorageLimitExceeded = {
+    type: 'StorageLimitExceeded';
+};
+
+export const storageLimitExceededErr = (): StorageLimitExceeded => ({
+    type: 'StorageLimitExceeded',
+});
+
 const hasErrorType = (error: unknown, type: string): boolean =>
     typeof error === 'object' && error !== null && 'type' in error && error.type === type;
 
