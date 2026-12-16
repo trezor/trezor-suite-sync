@@ -20,6 +20,9 @@ export const createQuotaManagerServer =
             console.error('Failed to start Payment Server (Quota Manager):', err);
 
             deps.updateHealth({ quotaManager: 'error' });
+
+            // Without a listening server the process serves nothing, so let it exit and restart.
+            throw err;
         }
 
         const close = () => {

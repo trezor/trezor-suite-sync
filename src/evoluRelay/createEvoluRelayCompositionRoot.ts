@@ -6,7 +6,7 @@ import { createPostgreSql } from '../storage/postgres/createPostgreSql.js';
 export const createEvoluRelayCompositionRoot = (): HealthServerDep & EvoluRelayDep => {
     const db = createPostgreSql();
     const { getLimitsForOwner } = createLimitStorage({ db });
-    const healthServer = createHealthServer();
+    const healthServer = createHealthServer({ monitoredServices: ['relay'] });
 
     const evoluRelay = createEvoluRelay({
         getLimitsForOwner,
