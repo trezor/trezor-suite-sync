@@ -17,6 +17,27 @@ export type EvoluRequestSchema<T extends AnyType> = {
     };
 };
 
+/**
+ * Evolu errors carry the rejected input as `value`, and the error is sent back in the 400 response
+ * and may be logged. Only the structure is kept, so what failed is reported without echoing input
+ * such as device keys or session IDs.
+ */
+export const withoutValues = (error: unknown): unknown => {
+    if (Array.isArray(error)) {
+        return error.map(withoutValues);
+    }
+
+    if (error !== null && typeof error === 'object') {
+        return Object.fromEntries(
+            Object.entries(error)
+                .filter(([key]) => key !== 'value')
+                .map(([key, nested]) => [key, withoutValues(nested)]),
+        );
+    }
+
+    return error;
+};
+
 export const evoluValidatorCompiler: FastifySchemaCompiler<SchemaWithEvolu> = ({ schema }) => {
     if (schema && typeof schema === 'object' && 'evoluSchema' in schema) {
         const { evoluSchema } = schema;
@@ -31,7 +52,7 @@ export const evoluValidatorCompiler: FastifySchemaCompiler<SchemaWithEvolu> = ({
 
             if (!result.ok) {
                 return {
-                    error: new Error(JSON.stringify(result.error)),
+                    error: new Error(JSON.stringify(withoutValues(result.error))),
                 };
             }
 
