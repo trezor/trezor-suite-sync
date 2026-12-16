@@ -43,8 +43,6 @@ vi.mock('@trezor/device-authenticity', () => ({
     verifySignatureP256: vi.fn(),
 }));
 
-const deviceModel = 'T2B1';
-
 const createMockInput = (overrides?: Partial<StorageAddInputParsed>): StorageAddInputParsed => ({
     publicKey,
     ownerId,
@@ -52,7 +50,6 @@ const createMockInput = (overrides?: Partial<StorageAddInputParsed>): StorageAdd
     challenge: challengeValue,
     sessionId,
     proof,
-    deviceModel,
     ...overrides,
 });
 
