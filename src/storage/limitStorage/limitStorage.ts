@@ -48,10 +48,22 @@ export const PublicKey = brand(
 );
 export type PublicKey = typeof PublicKey.Output;
 
+export interface SizeError extends TypeError<'Size'> {
+    readonly value: number;
+}
+
+// The size columns are Postgres `integer`, and the signed proofs encode the size as uint32.
+const maxSize = 2_147_483_647;
+
 /**
  * Size of the storage limits in bytes.
  */
-export const Size = brand('Size', NonNegativeInt);
+export const Size = brand(
+    'Size',
+    NonNegativeInt,
+    value => (value <= maxSize ? ok() : err<SizeError>({ type: 'Size', value })),
+    () => `Size must be at most ${maxSize} bytes.`,
+);
 export type Size = typeof Size.Output;
 
 /**
