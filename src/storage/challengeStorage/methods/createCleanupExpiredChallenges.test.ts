@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import { assert, describe, expect, it } from 'vitest';
 
 import { createCleanupExpiredChallenges } from './createCleanupExpiredChallenges.js';
@@ -92,5 +93,17 @@ describe(createCleanupExpiredChallenges.name, () => {
         const result = await cleanupExpiredChallenges();
         assert(result.ok);
         expect(result.value).toBe(undefined);
+    });
+
+    it('finds expired challenges through the createdAt index instead of scanning the table', async () => {
+        const db = await createTestDatabase();
+
+        const { rows } = await sql<{ detail: string }>`
+            explain query plan delete from challenges where "createdAt" <= ${1000}
+        `.execute(db);
+
+        expect(rows.map(row => row.detail)).toEqual([
+            expect.stringContaining('USING INDEX challenges_created_at_idx'),
+        ]);
     });
 });
